@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: microshop-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass123
+      MYSQL_DATABASE: microshop
+      MYSQL_USER: microshop
+      MYSQL_PASSWORD: microshop123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microshop-net
+
+  # Product Service
+  product-service:
+    build: ./product-service
+    container_name: microshop-product
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: microshop
+      DB_PASSWORD: microshop123
+      DB_NAME: microshop
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - microshop-net
+
+  # Order Service
+  order-service:
+    build: ./order-service
+    container_name: microshop-order
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: microshop
+      DB_PASSWORD: microshop123
+      DB_NAME: microshop
+      PRODUCT_SERVICE_URL: http://product-service:3001
+    depends_on:
+      mysql:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    networks:
+      - microshop-net
+
+  # Frontend (Nginx + React)
+  frontend:
+    build: ./frontend
+    container_name: microshop-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - product-service
+      - order-service
+    networks:
+      - microshop-net
+
+volumes:
+  mysql_data:
+
+networks:
+  microshop-net:
+    driver: bridge

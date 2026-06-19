@@ -1,0 +1,6 @@
+aws_region   = "ap-south-1"
+environment  = "dev"
+project_name = "microshop"
+vpc_cidr     = "10.0.0.0/16"
+db_username  = "microshop"
+# db_password = "SET_VIA_ENV_VAR"  # export TF_VAR_db_password="YourSecurePass123!"
